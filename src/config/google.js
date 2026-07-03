@@ -4,13 +4,9 @@ let auth;
 
 if (process.env.GOOGLE_SERVICE_ACCOUNT) {
   // Production
-  const credentials = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT);
-
-  credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
-
   auth = new google.auth.GoogleAuth({
-    credentials,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    client_email: process.env.GOOGLE_CLIENT_EMAIL,
+    private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   });
 } else {
   // Local
