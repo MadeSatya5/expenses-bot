@@ -20,7 +20,7 @@ jobs:
 
       - name: Wait until Vercel is ready
         run: |
-          until curl --silent --fail https://expenses-bot-nine.vercel.app/webhook > /dev/null
+          until curl --silent --fail https://expenses-bot-nine.vercel.app/health > /dev/null
           do
             echo "Waiting for deployment..."
             sleep 5
