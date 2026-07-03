@@ -27,7 +27,7 @@ jobs:
           done
 
       - name: Set webhook if needed
-        run: node scripts/setWebhook.js
+        run: node scripts/setWebHook.js
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           BASE_URL: ${{ secrets.BASE_URL }}
