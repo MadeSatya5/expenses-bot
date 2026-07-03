@@ -13,20 +13,24 @@ async function addExpense(data) {
     });
     console.log("3. Sheets client OK");
 
-    // const result = await sheets.spreadsheets.values.append({
-    //   spreadsheetId: process.env.SPREADSHEET_ID,
-    //   range: "Sheet1!A:E",
-    //   valueInputOption: "USER_ENTERED",
-    //   requestBody: {
-    //     values: [data],
-    //   },
-    // });
+    const result = await Promise.race([
+      sheets.spreadsheets.values.append({
+        spreadsheetId: process.env.SPREADSHEET_ID,
+        range: "Sheet1!A:E",
+        valueInputOption: "USER_ENTERED",
+        requestBody: {
+          values: [data],
+        },
+      }),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Append timeout (10 detik)")), 10000)
+      ),
+    ]);
 
-    // console.log("4. Append OK", result.status);
-    return { text: "TEST BERHASIL" };
+    console.log("4. Append OK", result.status);
   } catch (err) {
     console.error("GOOGLE API ERROR:");
-    console.error(err.message);
+    console.error(err);
 
     if (err.response) {
       console.error("Status:", err.response.status);
