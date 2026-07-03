@@ -1,0 +1,33 @@
+name: Update Telegram Webhook
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - name: Wait until Vercel is ready
+        run: |
+          until curl --silent --fail https://expenses-bot-nine.vercel.app/webhook > /dev/null
+          do
+            echo "Waiting for deployment..."
+            sleep 5
+          done
+
+      - name: Set webhook if needed
+        run: node scripts/setWebhook.js
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          BASE_URL: ${{ secrets.BASE_URL }}
