@@ -1,4 +1,3 @@
-// webhook handler
 const bot = require("../src/bot");
 const { handleMessage } = require("../src/handlers/messageHandler");
 
@@ -11,7 +10,7 @@ module.exports = async (req, res) => {
     }
 
     if (update.message) {
-      const { text } = await handleMessage(update.message); // di-await LANGSUNG di sini
+      const { text } = await handleMessage(update.message); 
       if (text) {
         await bot.sendMessage(update.message.chat.id, text);
       }

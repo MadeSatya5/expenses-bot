@@ -1,14 +1,27 @@
 const express = require("express");
 const bot = require("./src/bot");
+const { handleMessage } = require("./src/handlers/messageHandler");
 
 const app = express();
 
 app.use(express.json());
 
-app.post("/webhook", (req, res) => {
-  bot.processUpdate(req.body);
+app.post("/webhook", async (req, res) => {
+  try {
+    const update = req.body;
 
-  res.sendStatus(200);
+    if (update.message) {
+      const { text } = await handleMessage(update.message);
+      if (text) {
+        await bot.sendMessage(update.message.chat.id, text);
+      }
+    }
+
+    res.sendStatus(200);
+  } catch (err) {
+    console.error("ERROR:", err);
+    res.sendStatus(200);
+  }
 });
 
 const PORT = process.env.PORT || 3000;
