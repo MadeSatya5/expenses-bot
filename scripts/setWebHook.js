@@ -1,6 +1,5 @@
 require("dotenv").config();
-
-const { TelegramBot } = require("node-telegram-bot-api");
+const TelegramBot = require("node-telegram-bot-api");
 
 const bot = new TelegramBot(process.env.BOT_TOKEN);
 
@@ -8,20 +7,27 @@ async function setWebhook() {
   try {
     const webhookUrl = `${process.env.BASE_URL}/webhook`;
 
+    console.log("Target webhook:", webhookUrl);
+
     const info = await bot.getWebhookInfo();
+    console.log("Current webhook:", info.url);
 
     if (info.url === webhookUrl) {
       console.log("✅ Webhook sudah benar.");
       return;
     }
 
-    await bot.setWebhook(webhookUrl);
+    const result = await bot.setWebhook(webhookUrl);
+
+    console.log("Telegram response:", result);
+
+    const updated = await bot.getWebhookInfo();
+    console.log("Updated webhook:", updated.url);
 
     console.log("✅ Webhook berhasil di-update.");
-    console.log(`URL: ${webhookUrl}`);
   } catch (error) {
     console.error("❌ Gagal set webhook");
-    console.error(error);
+    console.error(error.response?.body || error);
   }
 }
 
