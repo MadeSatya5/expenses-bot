@@ -8,7 +8,7 @@ async function addExpense(data) {
     auth: client,
   });
 
-  await sheets.spreadsheets.values.update({
+  await sheets.spreadsheets.values.append({
     spreadsheetId: process.env.SPREADSHEET_ID,
     range: "Sheet1!A:E",
     valueInputOption: "USER_ENTERED",

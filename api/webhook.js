@@ -1,25 +1,25 @@
+// webhook handler
 const bot = require("../src/bot");
+const { handleMessage } = require("../src/handlers/messageHandler");
 
 module.exports = async (req, res) => {
   try {
     const update = req.body;
 
-    if (!update || typeof update !== "object") {
-      console.log("EMPTY UPDATE:", update);
+    if (!update?.update_id) {
       return res.status(200).send("ignored");
     }
 
-    if (!update.update_id) {
-      console.log("INVALID UPDATE:", update);
-      return res.status(200).send("ignored");
+    if (update.message) {
+      const { text } = await handleMessage(update.message); // di-await LANGSUNG di sini
+      if (text) {
+        await bot.sendMessage(update.message.chat.id, text);
+      }
     }
-
-    await bot.processUpdate(update);
 
     return res.status(200).send("ok");
   } catch (err) {
     console.error("WEBHOOK ERROR:", err);
-
     return res.status(200).send("ok");
   }
 };
