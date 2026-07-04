@@ -57,5 +57,6 @@ function parseDate(str) {
 
 module.exports = {
   parseExpense,
-  parseDate
+  parseDate,
+  convertShorthand,
 };
