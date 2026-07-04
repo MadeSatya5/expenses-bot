@@ -108,9 +108,55 @@ async function undoLastExpense() {
   return lastRow;
 }
 
+async function setBudget(monthYear, limit) {
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: "Budget!B:C",
+  });
+
+  const rows = response.data.values || [];
+  const existingIndex = rows.findIndex((row) => row[0] === monthYear);
+
+  if (existingIndex !== -1) {
+    const rowNum = existingIndex + 1;
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: process.env.SPREADSHEET_ID,
+      range: `Budget!B${rowNum}:C${rowNum}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[monthYear, limit]] },
+    });
+  } else {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: process.env.SPREADSHEET_ID,
+      range: "Budget!B:C",
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[monthYear, limit]] },
+    });
+  }
+}
+
+async function getBudget(monthYear) {
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: "Budget!B:C",
+  });
+
+  const rows = response.data.values || [];
+  const row = rows.find((r) => r[0] === monthYear);
+  return row ? Number(row[1]) : null;
+}
+
 module.exports = {
   addExpense,
   getExpenses,
   getCategories,
   undoLastExpense,
+  setBudget,
+  getBudget,
 };

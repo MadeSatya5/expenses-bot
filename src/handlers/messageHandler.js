@@ -24,7 +24,7 @@ async function handleMessage(msg) {
 
   try {
     await addExpense([
-      new Date().toLocaleString("id-ID"),
+      new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
       "Keluar",
       kategori,
       nominal,
