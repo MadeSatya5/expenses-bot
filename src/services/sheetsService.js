@@ -162,6 +162,31 @@ async function setBudget(limit) {
   });
 }
 
+async function updateTotalBudget(amount) {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: `${name}!H3`,
+    valueRenderOption: "UNFORMATTED_VALUE",
+  });
+
+  const current = response.data.values?.[0]?.[0]
+    ? Number(response.data.values[0][0])
+    : 0;
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: `${name}!H3`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[current + amount]] },
+  });
+}
+
 async function getBudget() {
   const name = getCurrentSheetName();
   await ensureSheet(name);
@@ -172,6 +197,7 @@ async function getBudget() {
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.SPREADSHEET_ID,
     range: `${name}!H3`,
+    valueRenderOption: "UNFORMATTED_VALUE",
   });
 
   const rows = response.data.values || [];
@@ -185,4 +211,5 @@ module.exports = {
   undoLastExpense,
   setBudget,
   getBudget,
+  updateTotalBudget,
 };

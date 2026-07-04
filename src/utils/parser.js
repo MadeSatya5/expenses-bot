@@ -1,6 +1,8 @@
 function parseExpense(text) {
-  const parts = text.split(" ");
+  const isIncome = text.startsWith("+");
+  const cleanText = isIncome ? text.slice(1).trim() : text;
 
+  const parts = cleanText.split(" ");
   const converted = parts.map((p) => {
     const num = convertShorthand(p);
     return isNaN(num) ? p : num;
@@ -8,13 +10,19 @@ function parseExpense(text) {
 
   const nominalIdx = converted.findIndex((p) => typeof p === "number");
 
-  if (nominalIdx === -1) return converted;
+  if (nominalIdx === -1) return { isValid: false };
 
   const kategori = converted.slice(0, nominalIdx).join(" ");
   const nominal = converted[nominalIdx];
   const catatan = converted.slice(nominalIdx + 1).join(" ");
 
-  return [kategori, nominal, catatan];
+  return {
+    kategori,
+    nominal,
+    catatan,
+    tipe: isIncome ? "Masuk" : "Keluar",
+    isValid: true,
+  };
 }
 
 /* 
