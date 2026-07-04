@@ -63,12 +63,54 @@ async function getCategories() {
     ),
   ];
 
-  console.log("Categories:", categories); // Log the categories to the console
   return categories;
+}
+
+async function undoLastExpense() {
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: "Sheet1!B:F",
+  });
+
+  const rows = response.data.values || [];
+  if (rows.length <= 1) return null;
+
+  const lastRow = rows[rows.length - 1];
+
+  const sheetInfo = await sheets.spreadsheets.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    ranges: ["Sheet1"],
+    fields: "sheets.properties.sheetId",
+  });
+  const sheetId = sheetInfo.data.sheets[0].properties.sheetId;
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: "ROWS",
+              startIndex: rows.length - 1,
+              endIndex: rows.length,
+            },
+          },
+        },
+      ],
+    },
+  });
+
+  return lastRow;
 }
 
 module.exports = {
   addExpense,
   getExpenses,
   getCategories,
+  undoLastExpense,
 };
