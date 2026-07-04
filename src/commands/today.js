@@ -2,7 +2,7 @@ const { getExpenses } = require("../services/sheetsService");
 
 module.exports = {
   command: "today",
-  description: "Lihat pengeluaran hari ini",
+  description: "Lihat total pengeluaran hari ini",
   handler: async () => {
     const today = new Date();
     const startOfDay = new Date(
@@ -32,7 +32,7 @@ module.exports = {
         )
         .join("\n");
       return {
-        text: `🧾 Pengeluaran hari ini:\n\n${expenseList}\n\n💰 Total: Rp${total.toLocaleString("id-ID")}`,
+        text: `🧾 Total Pengeluaran hari ini:\n\n${expenseList}\n\n💰 Total: Rp${total.toLocaleString("id-ID")}`,
       };
     }
   },
