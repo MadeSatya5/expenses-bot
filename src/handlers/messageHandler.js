@@ -1,6 +1,6 @@
 const { parseExpense } = require("../utils/parser");
 const { validateExpense } = require("../utils/validator");
-const { addExpense } = require("../services/sheetsService");
+const { addExpense, updateTotalBudget } = require("../services/sheetsService");
 const { MESSAGES } = require("../constants/messages");
 const { route } = require("../commands/index");
 
@@ -10,28 +10,30 @@ async function handleMessage(msg) {
   const cmdResult = await route(msg);
   if (cmdResult) return cmdResult;
 
-  const parts = parseExpense(msg.text);
+  const result = parseExpense(msg.text);
 
-  if (parts.length < 2) {
+  if (!result.isValid) {
     return { text: MESSAGES.HELP };
   }
 
-  const [kategori, nominal, catatan] = parts;
-
-  if (validateExpense(nominal)) {
+  if (validateExpense(result.nominal)) {
     return { text: MESSAGES.INVALID_NOMINAL };
   }
 
   try {
     await addExpense([
       new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
-      "Keluar",
-      kategori,
-      nominal,
-      catatan,
+      result.tipe,
+      result.kategori,
+      result.nominal,
+      result.catatan,
     ]);
 
-    return { text: MESSAGES.SUCCESS(kategori, nominal, catatan) };
+    if (result.tipe === "Masuk") {
+      await updateTotalBudget(result.nominal);
+    }
+
+    return { text: MESSAGES.SUCCESS(result.kategori, result.nominal, result.catatan, result.tipe) };
   } catch (err) {
     console.error(err);
     return { text: MESSAGES.ERROR };

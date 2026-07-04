@@ -21,14 +21,18 @@ module.exports = {
     }
 
     const expenses = await getExpenses(startOfMonth, endOfMonth);
-    const total = expenses.reduce((sum, row) => sum + Number(row[3]), 0);
 
-    const percentage = Math.min((total / limit) * 100, 100);
+    const totalKeluar = expenses
+      .filter((r) => r[1] === "Keluar")
+      .reduce((sum, r) => sum + Number(r[3]), 0);
+
+    const sisa = limit - totalKeluar;
+    const percentage = Math.min((totalKeluar / limit) * 100, 100);
     const filled = Math.round(percentage / 10);
     const bar = "█".repeat(filled) + "░".repeat(10 - filled);
 
     return {
-      text: `🛡️ Budget ${monthYear}: Rp${limit.toLocaleString("id-ID")}\n\n${bar} ${Math.round(percentage)}%\n\n• Terpakai: Rp${total.toLocaleString("id-ID")}\n• Sisa: Rp${(limit - total).toLocaleString("id-ID")}`,
+      text: `🛡️ Budget ${monthYear}: Rp${limit.toLocaleString("id-ID")}\n${bar} ${Math.round(percentage)}%\n\n• Terpakai: Rp${totalKeluar.toLocaleString("id-ID")}\n• Sisa: Rp${sisa.toLocaleString("id-ID")}`,
     };
   },
 };
