@@ -1,7 +1,61 @@
 function parseExpense(text) {
-  return text.split(" ");
+  const parts = text.split(" ");
+
+  const converted = parts.map((p) => {
+    const num = convertShorthand(p);
+    return isNaN(num) ? p : num;
+  });
+
+  const nominalIdx = converted.findIndex((p) => typeof p === "number");
+
+  if (nominalIdx === -1) return converted;
+
+  const kategori = converted.slice(0, nominalIdx).join(" ");
+  const nominal = converted[nominalIdx];
+  const catatan = converted.slice(nominalIdx + 1).join(" ");
+
+  return [kategori, nominal, catatan];
+}
+
+/* 
+  This function converts shorthand notations for numbers into their full numeric values. For example:
+  - "1.5jt" becomes 1500000
+  - "25k" becomes 25000
+  - "25.000" or "1,500,000" are cleaned of separators and converted to numbers
+*/
+function convertShorthand(str) {
+  // "1.5jt" → 1500000, "25k" → 25000
+  if (/^(\d+(?:[.,]\d+)?)\s*(k|jt)$/i.test(str)) {
+    const num = parseFloat(str.replace(/,/g, "."));
+    return str.toLowerCase().includes("jt") ? num * 1000000 : num * 1000;
+  }
+  // "25.000" atau "1,500,000" → clean separator
+  if (/^[\d.,]+$/.test(str)) {
+    return Number(str.replace(/\./g, "").replace(/,/g, ""));
+  }
+  return Number(str);
+}
+/*
+  This function parses a date string in the format "dd/mm/yyyy hh:mm:ss" or "dd/mm/yyyy" and returns a Date object.
+  It handles various separators and formats, including:
+  - "25/12/2023 14:30:00"
+  - "25/12/2023"
+  - "25/12/2023, 14.30.00"
+*/
+function parseDate(str) {
+  if (!str) return null;
+
+  const cleaned = str.replace(",", "").replaceAll(".", ":");
+  const [date, time] = cleaned.split(" ");
+  const [d, m, y] = date.split("/");
+
+  if (!time) return new Date(y, m - 1, d);
+
+  const [h, min, s] = time.split(":");
+  return new Date(y, m - 1, d, h, min, s);
 }
 
 module.exports = {
-    parseExpense
-}
+  parseExpense,
+  parseDate
+};

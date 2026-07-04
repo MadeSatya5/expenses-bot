@@ -2,9 +2,13 @@ const { parseExpense } = require("../utils/parser");
 const { validateExpense } = require("../utils/validator");
 const { addExpense } = require("../services/sheetsService");
 const { MESSAGES } = require("../constants/messages");
+const { route } = require("../commands/index");
 
 async function handleMessage(msg) {
   if (!msg.text) return { text: null };
+
+  const cmdResult = await route(msg);
+  if (cmdResult) return cmdResult;
 
   const parts = parseExpense(msg.text);
 
@@ -12,9 +16,7 @@ async function handleMessage(msg) {
     return { text: MESSAGES.HELP };
   }
 
-  const kategori = parts[0];
-  const nominal = Number(parts[1]);
-  const catatan = parts.slice(2).join(" ");
+  const [kategori, nominal, catatan] = parts;
 
   if (validateExpense(nominal)) {
     return { text: MESSAGES.INVALID_NOMINAL };

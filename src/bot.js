@@ -1,21 +1,7 @@
 const bot = require("./config/telegram");
 const { handleMessage } = require("./handlers/messageHandler");
+const { getMenu } = require("./commands/index");
 
-require("./commands/help");
-
-bot.on("message", async (msg) => {
-  const { text } = await handleMessage(msg);
-
-  if (text) {
-    bot.sendMessage(msg.chat.id, text);
-  }
-});
-
-bot.setMyCommands([
-  {
-    command: "help",
-    description: "Cara Penggunaan",
-  },
-]);
+bot.setMyCommands(getMenu());
 
 module.exports = bot;

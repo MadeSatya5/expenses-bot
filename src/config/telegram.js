@@ -4,4 +4,4 @@ if (process.env.NODE_ENV !== "production") {
 
 const { TelegramBot } = require("node-telegram-bot-api");
 
-module.exports = new TelegramBot(process.env.BOT_TOKEN);
+module.exports = new TelegramBot(process.env.BOT_TOKEN, { polling: false });
