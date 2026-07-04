@@ -6,6 +6,16 @@ const app = express();
 
 app.use(express.json());
 
+app.get("/reminder", async (req, res) => {
+  const fn = require("./api/reminder");
+  await fn(req, res);
+});
+
+app.get("/weekly", async (req, res) => {
+  const fn = require("./api/weekly");
+  await fn(req, res);
+});
+
 app.post("/webhook", async (req, res) => {
   try {
     const update = req.body;

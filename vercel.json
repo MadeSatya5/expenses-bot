@@ -11,6 +11,24 @@
     {
       "source": "/test-sheets",
       "destination": "/api/test-sheets"
+    },
+    {
+      "source": "/reminder",
+      "destination": "/api/reminder"
+    },
+    {
+      "source": "/weekly",
+      "destination": "/api/weekly"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/reminder",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/weekly",
+      "schedule": "0 22 * * 0"
     }
   ],
   "functions": {
