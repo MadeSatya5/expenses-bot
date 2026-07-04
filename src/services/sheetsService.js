@@ -1,35 +1,79 @@
 const { auth, google } = require("../config/google");
 const { parseDate } = require("../utils/parser");
 
-async function addExpense(data) {
-  const client = await auth.getClient();
-
-  const sheets = google.sheets({
-    version: "v4",
-    auth: client,
+function getCurrentSheetName() {
+  return new Date().toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    month: "long",
+    year: "numeric",
   });
+}
+
+async function getSheetIdByName(name) {
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+  const response = await sheets.spreadsheets.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    fields: "sheets.properties",
+  });
+  const sheet = response.data.sheets.find(
+    (s) => s.properties.title === name,
+  );
+  return sheet ? sheet.properties.sheetId : null;
+}
+
+async function ensureSheet(name) {
+  const existingId = await getSheetIdByName(name);
+  if (existingId) return existingId;
+
+  const templateId = await getSheetIdByName("Template");
+  if (!templateId) throw new Error('Sheet "Template" tidak ditemukan.');
+
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const result = await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    requestBody: {
+      requests: [
+        {
+          duplicateSheet: {
+            sourceSheetId: templateId,
+            newSheetName: name,
+          },
+        },
+      ],
+    },
+  });
+
+  return result.data.replies[0].duplicateSheet.properties.sheetId;
+}
+
+async function addExpense(data) {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Sheet1!B:F",
+    range: `${name}!B:F`,
     valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [data],
-    },
+    requestBody: { values: [data] },
   });
 }
 
 async function getExpenses(start_date, end_date) {
-  const client = await auth.getClient();
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
 
-  const sheets = google.sheets({
-    version: "v4",
-    auth: client,
-  });
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
 
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Sheet1!B:F",
+    range: `${name}!B:F`,
   });
 
   return (response.data.values || []).filter((row) => {
@@ -40,39 +84,39 @@ async function getExpenses(start_date, end_date) {
 }
 
 async function getCategories() {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
   const IS_NOT_CATEGORY = (row) =>
     row[2] === undefined || row[2] === null || row[2] === "Kategori";
 
   const client = await auth.getClient();
-
-  const sheets = google.sheets({
-    version: "v4",
-    auth: client,
-  });
+  const sheets = google.sheets({ version: "v4", auth: client });
 
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Sheet1!B:F",
+    range: `${name}!B:F`,
   });
 
-  const categories = [
+  return [
     ...new Set(
       (response.data.values || [])
         .filter((row) => !IS_NOT_CATEGORY(row))
         .map((row) => row[2]),
     ),
   ];
-
-  return categories;
 }
 
 async function undoLastExpense() {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
   const client = await auth.getClient();
   const sheets = google.sheets({ version: "v4", auth: client });
 
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Sheet1!B:F",
+    range: `${name}!B:F`,
   });
 
   const rows = response.data.values || [];
@@ -80,12 +124,7 @@ async function undoLastExpense() {
 
   const lastRow = rows[rows.length - 1];
 
-  const sheetInfo = await sheets.spreadsheets.get({
-    spreadsheetId: process.env.SPREADSHEET_ID,
-    ranges: ["Sheet1"],
-    fields: "sheets.properties.sheetId",
-  });
-  const sheetId = sheetInfo.data.sheets[0].properties.sheetId;
+  const sheetId = await getSheetIdByName(name);
 
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId: process.env.SPREADSHEET_ID,
@@ -108,48 +147,35 @@ async function undoLastExpense() {
   return lastRow;
 }
 
-async function setBudget(monthYear, limit) {
+async function setBudget(limit) {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
   const client = await auth.getClient();
   const sheets = google.sheets({ version: "v4", auth: client });
 
-  const response = await sheets.spreadsheets.values.get({
+  await sheets.spreadsheets.values.update({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Budget!B:C",
+    range: `${name}!H3`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[limit]] },
   });
-
-  const rows = response.data.values || [];
-  const existingIndex = rows.findIndex((row) => row[0] === monthYear);
-
-  if (existingIndex !== -1) {
-    const rowNum = existingIndex + 1;
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: process.env.SPREADSHEET_ID,
-      range: `Budget!B${rowNum}:C${rowNum}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[monthYear, limit]] },
-    });
-  } else {
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: process.env.SPREADSHEET_ID,
-      range: "Budget!B:C",
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[monthYear, limit]] },
-    });
-  }
 }
 
-async function getBudget(monthYear) {
+async function getBudget() {
+  const name = getCurrentSheetName();
+  await ensureSheet(name);
+
   const client = await auth.getClient();
   const sheets = google.sheets({ version: "v4", auth: client });
 
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.SPREADSHEET_ID,
-    range: "Budget!B:C",
+    range: `${name}!H3`,
   });
 
   const rows = response.data.values || [];
-  const row = rows.find((r) => r[0] === monthYear);
-  return row ? Number(row[1]) : null;
+  return rows.length > 0 ? Number(rows[0][0]) : null;
 }
 
 module.exports = {

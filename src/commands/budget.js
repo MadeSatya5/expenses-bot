@@ -5,11 +5,15 @@ module.exports = {
   description: "Lihat status anggaran",
   handler: async () => {
     const now = new Date();
-    const monthYear = now.toLocaleString("id-ID", { month: "long", year: "numeric" });
+    const monthYear = now.toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      month: "long",
+      year: "numeric",
+    });
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    const limit = await getBudget(monthYear);
+    const limit = await getBudget();
     if (!limit) {
       return {
         text: `Budget untuk ${monthYear} belum di-set.\nGunakan /setbudget <nominal>`,

@@ -7,7 +7,9 @@ module.exports = {
   handler: async (msg) => {
     const args = msg.text.split(" ");
     if (args.length < 2) {
-      return { text: "Format: /setbudget <nominal>\nContoh: /setbudget 3000000" };
+      return {
+        text: "Format: /setbudget <nominal>\nContoh: /setbudget 3000000",
+      };
     }
 
     const limit = convertShorthand(args[1]);
@@ -15,10 +17,13 @@ module.exports = {
       return { text: "Nominal tidak valid." };
     }
 
-    const now = new Date();
-    const monthYear = now.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", month: "long", year: "numeric" });
+    await setBudget(limit);
 
-    await setBudget(monthYear, limit);
+    const monthYear = new Date().toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      month: "long",
+      year: "numeric",
+    });
 
     return {
       text: `✅ Budget ${monthYear} disimpan: Rp${limit.toLocaleString("id-ID")}`,
