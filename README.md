@@ -1,12 +1,298 @@
 # Telegram Expenses Bot
 
-A Telegram bot built with Node.js and Express that parses expense messages and logs them directly to a Google Sheet using the Google Sheets API. It supports local development via ngrok webhooks and is structured for serverless deployment on Vercel.
+A Telegram bot built with Node.js and Express that parses expense messages and logs them directly to a Google Sheet using the Google Sheets API. Supports local development via ngrok webhooks and is structured for serverless deployment on Vercel.
 
 ---
 
-## 1. Explanation: Project Architecture
+## 1. Tutorial: Getting Started (Local Setup)
 
-This bot operates on an event-driven webhook model. The architecture ensures that your server remains lightweight and only processes requests when a user interacts with the bot.
+Follow this step-by-step guide to run a local instance of the bot for testing and contribution.
+
+### Prerequisites
+
+- **Node.js** (v18 or higher) and **npm** installed.
+- A **Telegram Bot Token** generated from [@BotFather](https://t.me/BotFather).
+- A **Google Cloud Project** with the **Google Sheets API** enabled.
+- A **Google Service Account JSON key** (save it as `credentials.json` in the project root directory).
+- A **Google Spreadsheet** created and shared with the service account email (with **Editor** permissions).
+- **ngrok** CLI installed for exposing the local webhook.
+
+### Step 1: Clone and Install Dependencies
+
+```bash
+git clone https://github.com/MadeSatya5/expenses-bot.git
+cd expenses-bot
+npm install
+```
+
+### Step 2: Configure Google Sheet Integration
+
+1. Create a new Google Spreadsheet.
+2. Copy the spreadsheet ID from the URL: `https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit`.
+3. Share the spreadsheet with the `client_email` found in your `credentials.json` (grant **Editor** permissions).
+4. Place your `credentials.json` file in the project root directory.
+
+### Step 3: Configure Environment Variables
+
+Create a `.env` file in the root directory:
+
+```env
+BOT_TOKEN=your_telegram_bot_token
+SPREADSHEET_ID=your_google_spreadsheet_id
+BASE_URL=
+```
+
+### Step 4: Expose Local Server with ngrok
+
+```bash
+ngrok http 3000
+```
+
+Copy the forwarding HTTPS URL (e.g., `https://xxxx-xxxx.ngrok-free.dev`). Update `BASE_URL` in `.env` with that URL.
+
+### Step 5: Start the Dev Server
+
+```bash
+npm run dev
+```
+
+The server starts on port 3000 with hot reloading via nodemon.
+
+### Step 6: Register the Webhook
+
+In another terminal:
+
+```bash
+npm run webhook
+```
+
+You should see: `✅ Webhook berhasil di-update.`
+
+### Step 7: Verify Bot Functionality
+
+Open your Telegram Bot and send a message:
+
+```
+makan 25000 nasi goreng
+```
+
+The bot replies with a confirmation and appends the expense to your Google Sheet.
+
+---
+
+## 2. How-to Guides
+
+### How to Check Webhook Status
+
+```bash
+npm run get-webhook
+```
+
+This queries the current Telegram webhook registration details.
+
+### How to Remove the Active Webhook
+
+```bash
+node scripts/deleteWebHook.js
+```
+
+Use this to stop receiving updates or reset your bot setup.
+
+### How to Test Google Sheets Credentials
+
+1. Start the dev server: `npm run dev`
+2. Open `http://localhost:3000/test-sheets` in your browser.
+3. Check the terminal output to confirm spreadsheet access.
+
+### How to Deploy to Vercel
+
+1. Push the repository to GitHub.
+2. Import the project into [Vercel](https://vercel.com).
+3. Configure the following **Environment Variables** in the Vercel dashboard:
+
+   | Variable | Value |
+   |---|---|
+   | `BOT_TOKEN` | Your Telegram bot token |
+   | `SPREADSHEET_ID` | Your Google Spreadsheet ID |
+   | `GOOGLE_CLIENT_EMAIL` | Service account client email |
+   | `GOOGLE_PRIVATE_KEY_B64` | Base64-encoded service account JSON |
+   | `ADMIN_CHAT_ID` | Your Telegram chat ID (for reminders) |
+
+4. Deploy. Vercel automatically detects the serverless functions in `api/`.
+
+### How to Generate the Base64 Private Key for Vercel
+
+On Windows (PowerShell):
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\credentials.json"))
+```
+
+On macOS/Linux:
+```bash
+base64 -i credentials.json
+```
+
+### How to Set Up Scheduled Reminders
+
+Vercel Cron Jobs are configured in `vercel.json`. Two reminders are available out of the box:
+
+| Schedule (UTC) | Endpoint | Description |
+|---|---|---|
+| Daily at 14:00 | `/reminder` | Sends "jangan lupa catat" notification |
+| Weekly on Sunday 22:00 | `/weekly` | Sends categorized weekly expense summary |
+
+No additional setup is needed after deployment — Vercel manages the cron schedule automatically.
+
+### How to Use Shorthand Amounts
+
+The parser supports shorthand notation for faster input:
+
+| Input | Parsed As |
+|---|---|
+| `25k` | 25000 |
+| `1.5jt` | 1500000 |
+| `25.000` | 25000 |
+| `1,500,000` | 1500000 |
+
+### How to Record Income (Pemasukan)
+
+Prefix your message with `+`:
+
+```
++ gaji 5000k transfer
+```
+
+The bot records it as **Masuk** type instead of **Keluar**.
+
+### How to Contribute
+
+1. **Fork** this repository.
+2. Create a new branch:
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+3. Commit your changes:
+   ```bash
+   git commit -m "feat: add your feature"
+   ```
+4. Push to your branch:
+   ```bash
+   git push origin feature/your-feature-name
+   ```
+5. Open a **Pull Request** detailing your changes.
+
+---
+
+## 3. Reference
+
+### Bot Commands
+
+| Command | Description | Example Response |
+|---|---|---|
+| `/today` | Show today's total expenses grouped by category | `🧾 Total Pengeluaran hari ini:\n\nmakan: Rp25.000 (nasi goreng)\n\n💰 Total: Rp25.000` |
+| `/month` | Show this month's expenses grouped and sorted by amount | `📊 Pengeluaran Bulan Juli 2026:\n\n• makan: Rp750.000\n• transpor: Rp320.000\n\n💰 Total: Rp1.070.000` |
+| `/budget` | Display monthly budget with visual progress bar | `🛡️ Budget Juli 2026: Rp3.000.000\n████░░░░░░ 40%\n\n• Terpakai: Rp1.200.000\n• Sisa: Rp1.800.000` |
+| `/setbudget <amount>` | Set monthly budget limit | `✅ Budget Juli 2026 disimpan: Rp3.000.000` |
+| `/undo` | Delete the most recent transaction | `↩️ Transaksi terakhir berhasil dihapus:\nmakan - Rp25.000 (nasi goreng)` |
+| `/export` | Return a link to the Google Sheet | `📊 Buka Google Sheet:\nhttps://docs.google.com/spreadsheets/d/...` |
+| `/tutorial` | Show usage instructions and all available commands | Lists every command with its description |
+| `/avg` | Show average daily spending this month | `📊 Rata-rata pengeluaran harian bulan Juli:\n\n💰 Total: Rp1.070.000\n📆 Hari: 6 hari\n📈 Rata-rata: Rp178.333/hari` |
+
+### Expense Parsing Formats
+
+| Format | Example | Result |
+|---|---|---|
+| `<kategori> <nominal> <catatan>` | `makan 25000 nasi goreng` | Keluar, kategori: makan, nominal: 25000 |
+| `<nominal> <kategori> <catatan>` | `25000 makan nasi goreng` | Keluar, kategori: makan, nominal: 25000 |
+| `+ <kategori> <nominal> <catatan>` | `+ gaji 5000k transfer` | Masuk, kategori: gaji, nominal: 5000000 |
+
+### Environment Variables
+
+| Variable | Required | Scope | Description |
+|---|---|---|---|
+| `BOT_TOKEN` | Yes | All | Telegram Bot API authorization token |
+| `SPREADSHEET_ID` | Yes | All | Target Google Spreadsheet ID |
+| `BASE_URL` | Yes | Local | ngrok URL for webhook registration |
+| `GOOGLE_CLIENT_EMAIL` | Yes | Production | Service account email from Google Cloud |
+| `GOOGLE_PRIVATE_KEY_B64` | Yes | Production | Base64-encoded service account JSON |
+| `GOOGLE_PRIVATE_KEY` | No | Production | Raw private key (alternative to B64) |
+| `ADMIN_CHAT_ID` | No | Production | Chat ID for cron reminder notifications |
+
+### NPM Scripts
+
+| Command | Script | Description |
+|---|---|---|
+| `npm run dev` | `nodemon app.js` | Start dev server on port 3000 with hot reload |
+| `npm run webhook` | `node scripts/setWebhook.js` | Register webhook with Telegram |
+| `npm run get-webhook` | `node scripts/getWebhook.js` | Query current webhook status |
+
+### File Structure
+
+```
+expenses-bot/
+├── api/                        # Vercel serverless function entrypoints
+│   ├── health.js               # Health check endpoint
+│   ├── reminder.js             # Daily reminder cron handler
+│   ├── test-sheets.js          # Sheets connectivity test
+│   ├── webhook.js              # Production webhook handler
+│   └── weekly.js               # Weekly summary cron handler
+├── scripts/                    # Development utility scripts
+│   ├── deleteWebHook.js        # Remove active webhook
+│   ├── getWebHook.js           # Query webhook status
+│   └── setWebHook.js           # Register webhook URL
+├── src/                        # Bot core logic
+│   ├── bot.js                  # Bot initialization and menu registration
+│   ├── commands/               # Slash command handlers (auto-loaded)
+│   │   ├── index.js            # Command auto-loader and router
+│   │   ├── avg.js              # /avg command
+│   │   ├── budget.js           # /budget command
+│   │   ├── export.js           # /export command
+│   │   ├── month.js            # /month command
+│   │   ├── setbudget.js        # /setbudget command
+│   │   ├── today.js            # /today command
+│   │   ├── tutorial.js         # /tutorial command
+│   │   └── undo.js             # /undo command
+│   ├── config/
+│   │   ├── google.js           # Google Sheets auth (local + production)
+│   │   └── telegram.js         # Telegram bot client initialization
+│   ├── constants/
+│   │   └── messages.js         # Bot response message templates
+│   ├── handlers/
+│   │   └── messageHandler.js   # Incoming message router
+│   ├── services/
+│   │   └── sheetsService.js    # Google Sheets CRUD operations
+│   └── utils/
+│       ├── parser.js           # Expense text parser with shorthand support
+│       └── validator.js        # Nominal amount validation
+├── app.js                      # Local Express server entry point
+├── vercel.json                 # Vercel deployment and cron config
+├── package.json                # Dependencies and scripts
+└── credentials.json            # Google Service Account key (git-ignored)
+```
+
+### Google Sheet Structure
+
+The bot dynamically creates monthly sheets (e.g., `Juli 2026`) by duplicating a **Template** sheet. Each sheet stores data in columns B–F:
+
+| B | C | D | E | F |
+|---|---|---|---|---|
+| Timestamp | Type (Keluar/Masuk) | Category | Nominal | Notes |
+| H3: Budget limit (number) | | | | |
+
+### Vercel Cron Schedule
+
+| Path | Schedule (UTC) | Description |
+|---|---|---|
+| `/reminder` | `0 14 * * *` | Daily reminder at 14:00 UTC |
+| `/weekly` | `0 22 * * 0` | Weekly summary every Sunday at 22:00 UTC |
+
+---
+
+## 4. Architecture & Design
+
+### System Architecture
+
+The bot operates on an event-driven webhook model. Messages flow through the system as follows:
 
 ```mermaid
 sequenceDiagram
@@ -25,143 +311,51 @@ sequenceDiagram
     Telegram-->>User: Bot response: "Makan sebesar 50000 berhasil dicatat"
 ```
 
-### Key Architectural Design Decisions
-- **Express vs Serverless**: During local development, the application runs a standard Express server (`app.js`). In production, it deploys as Vercel serverless functions (`api/webhook.js`) to optimize costs and resources.
-- **Webhook Protocol**: Instead of long-polling, this project uses webhooks. Telegram pushes updates to the server endpoint, making the response loop fast and reliable.
+### Key Design Decisions
 
----
+#### Express vs Serverless
 
-## 2. Tutorial: Getting Started (Local Setup)
+During local development, the application runs a standard Express server (`app.js`). In production, it deploys as Vercel serverless functions (`api/webhook.js`). This dual-mode design:
 
-Follow this step-by-step guide to run a local instance of the bot for testing and contribution.
+- Keeps local development simple with hot reloading and direct debugging.
+- Eliminates server maintenance in production — Vercel auto-scales and charges only per invocation.
+- Shares the same core logic (`src/`) between both modes.
 
-### Prerequisites
-- **Node.js** (v18 or higher) and **npm** installed.
-- A **Telegram Bot Token** generated from [@BotFather](https://t.me/BotFather).
-- A **Google Cloud Project** with the **Google Sheets API** enabled.
-- A **Google Service Account JSON key** (save it as `credentials.json` in the project root directory).
-- A **Google Spreadsheet** created and shared with the service account email (with **Editor** permissions).
-- **ngrok** CLI installed for exposing the local webhook.
+#### Webhook Protocol
 
-### Steps to Run Locally
+Instead of long-polling (the default Telegram Bot API approach), this project uses webhooks. Telegram pushes updates to the server endpoint as they happen, which:
 
-1. **Clone the repository and install dependencies:**
-   ```bash
-   git clone https://github.com/MadeSatya5/expenses-bot.git
-   cd expenses-bot
-   npm install
-   ```
+- Eliminates the need for a persistent background process polling for updates.
+- Reduces latency — responses are near-instant.
+- Works naturally with serverless functions (no long-running process needed).
 
-2. **Configure Google Sheet Integration:**
-   * Create a new Google Spreadsheet.
-   * Look at the URL to find the spreadsheet ID: `https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit`.
-   * Share the spreadsheet with the `client_email` found in your `credentials.json` (grant **Editor** permissions).
-   * Ensure your `credentials.json` file is in the root directory.
+#### Google Sheets as a Database
 
-3. **Configure Environment Variables:**
-   * Create a `.env` file in the root directory and add the following keys:
-     ```env
-     BOT_TOKEN=your_telegram_bot_token
-     SPREADSHEET_ID=your_google_spreadsheet_id
-     BASE_URL=
-     ```
+The bot uses Google Sheets as its data store rather than a traditional SQL/NoSQL database. This choice:
 
-4. **Expose Local Server using ngrok:**
-   * Open a new terminal and run ngrok on port `3000`:
-     ```bash
-     ngrok http 3000
-     ```
-   * Copy the forwarding HTTPS URL generated (e.g., `https://xxxx-xxxx.ngrok-free.dev`).
-   * Update the `BASE_URL` value inside your `.env` file with that URL.
+- Makes expense data directly viewable and editable in a familiar spreadsheet UI.
+- Eliminates the need to provision and maintain a separate database.
+- Supports simple multi-user access via spreadsheet sharing.
+- Creates monthly sheets automatically by cloning a **Template** sheet.
+- Stores the monthly budget limit in cell **H3** of each sheet for simple read/write.
 
-5. **Start the Dev Server:**
-   ```bash
-   npm run dev
-   ```
+#### Smart Text Parsing
 
-6. **Register the Webhook:**
-   * In another terminal window, run the script to register your local ngrok URL with the Telegram Bot API:
-     ```bash
-     npm run webhook
-     ```
-   * You should see `✅ Webhook berhasil di-update.` in the terminal.
+The parser (`src/utils/parser.js`) is designed for flexible natural input:
 
-7. **Verify Bot Functionality:**
-   * Open your Telegram Bot and send a message with the format:
-     `<Category> <Nominal> <Notes>` (e.g., `Transportasi 15000 Ojek Online`)
-   * Check your Google Sheet to verify that the entry has been recorded.
+- **Position-independent**: The parser finds the numeric amount anywhere in the message, so `makan 25000 nasi`, `25000 makan nasi`, and `nasi makan 25000` all work.
+- **Shorthand conversion**: `k` = thousands, `jt` = millions, and numeric separators (`.` and `,`) are automatically cleaned.
+- **Income detection**: Messages starting with `+` are recorded as income (Masuk) instead of expenses (Keluar).
 
----
+#### Modular Command System
 
-## 3. Reference: Project Blueprint
+Commands are auto-loaded from `src/commands/` — each file exports a `command`, `description`, and `handler`. Adding a new command only requires creating a new file; the index router discovers it automatically.
 
-### Available Scripts
+#### Scheduled Reminders
 
-These npm scripts are defined in `package.json` to manage development workflows:
+Vercel Cron Jobs trigger serverless functions on a schedule:
 
-| Command | Script / Target | Description |
-| :--- | :--- | :--- |
-| `npm run dev` | `nodemon app.js` | Starts the Express server locally on port 3000 with hot reloading. |
-| `npm run webhook` | `node scripts/setWebhook.js` | Sets the Telegram webhook to `BASE_URL/webhook` using the current `.env` value. |
-| `npm run get-webhook` | `node scripts/getWebhook.js` | Queries the current Telegram webhook registration details. |
+- The daily `/reminder` sends a push notification prompting the user to log expenses.
+- The weekly `/weekly` fetches the last 7 days of data and sends a categorized summary.
 
-### Environment Variables
-
-| Variable | Scope | Description |
-| :--- | :--- | :--- |
-| `BOT_TOKEN` | All | Telegram Bot API authorization token. |
-| `SPREADSHEET_ID` | All | The ID of the target Google Spreadsheet where expenses are written. |
-| `BASE_URL` | All | The endpoint domain where Telegram should send webhook updates. |
-| `GOOGLE_CLIENT_EMAIL` | Production | Google Service Account email used for Sheets authorization on Vercel. |
-| `GOOGLE_PRIVATE_KEY` | Production | Decoded Google Service Account private key. |
-| `GOOGLE_PRIVATE_KEY_B64` | Production | Base64 encoded Google Service Account private key (used to bypass multiline key issues). |
-
-### File Directory Layout
-
-* `api/`: Vercel serverless function entrypoints.
-* `scripts/`: Dev scripts to configure and query webhooks.
-* `src/`: Bot core logic files.
-  * `src/config/`: Service instantiations (Google Sheets Auth, Telegram Bot client).
-  * `src/constants/`: Shared static assets and bot response messages.
-  * `src/handlers/`: Logic mapping incoming messages to action functions.
-  * `src/services/`: Interfaces for external systems (Google Sheets append operations).
-  * `src/utils/`: Input parsers and sanitization functions.
-
----
-
-## 4. How-to Guides
-
-### How to Check Webhook Status
-If the bot isn't responding, verify that Telegram is forwarding events to the correct URL:
-```bash
-npm run get-webhook
-```
-
-### How to Remove/Clean Up the Active Webhook
-To stop receiving webhook updates or reset your bot setup to default, run:
-```bash
-node scripts/deleteWebHook.js
-```
-
-### How to Test Google Sheets Credentials and Connection
-Before running the bot, you can test if your service account key file (`credentials.json`) can access your spreadsheet:
-1. Start the dev server: `npm run dev`
-2. Open `http://localhost:3000/test-sheets` in your browser.
-3. Review the terminal output to confirm whether spreadsheet access succeeded.
-
-### How to Contribute
-We welcome community contributions! Please follow this workflow to suggest changes:
-1. **Fork** this repository.
-2. Create a new branch for your feature or bug fix:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. Commit your changes:
-   ```bash
-   git commit -m "feat: add user-friendly command help"
-   ```
-4. Push to your branch:
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-5. Open a **Pull Request** detailing your changes.
+This keeps the user engaged without requiring any client-side scheduled tasks.
