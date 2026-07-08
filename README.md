@@ -196,7 +196,8 @@ The bot records it as **Masuk** type instead of **Keluar**.
 | `/undo` | Delete the most recent transaction | `↩️ Transaksi terakhir berhasil dihapus:\nmakan - Rp25.000 (nasi goreng)` |
 | `/export` | Return a link to the Google Sheet | `📊 Buka Google Sheet:\nhttps://docs.google.com/spreadsheets/d/...` |
 | `/tutorial` | Show usage instructions and all available commands | Lists every command with its description |
-| `/avg` | Show average daily spending this month | `📊 Rata-rata pengeluaran harian bulan Juli:\n\n💰 Total: Rp1.070.000\n📆 Hari: 6 hari\n📈 Rata-rata: Rp178.333/hari` |
+| `/avg [kategori...]` | Show daily average spending (overall or by category) | Without category: `📊 Rata-rata pengeluaran harian bulan Juli:\n\n💰 Total: Rp1.070.000\n📆 Hari: 6 hari\n📈 Rata-rata: Rp178.333/hari` |
+| | | With categories: `📊 Rata-rata Pengeluaran per Kategori - Juli 2026:\n\nMakanan:\n💰 Total: Rp750.000\n📈 Rata-rata: Rp125.000/hari\n\nTransport:\n💰 Total: Rp320.000\n📈 Rata-rata: Rp53.333/hari\n\n━━━━━━━━━━━━━━━━━━━\n📊 Gabungan:\n💰 Total: Rp1.070.000\n📈 Rata-rata: Rp178.333/hari` |
 
 ### Expense Parsing Formats
 
