@@ -83,6 +83,24 @@ async function getExpenses(start_date, end_date) {
   });
 }
 
+async function getMonthTransactions(sheetName) {
+  // Avoid ensureSheet: querying a past/future month must not create a tab from Template.
+  const sheetId = await getSheetIdByName(sheetName);
+  if (sheetId === null) return null;
+
+  const client = await auth.getClient();
+  const sheets = google.sheets({ version: "v4", auth: client });
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    range: `${sheetName}!B:F`,
+  });
+
+  return (response.data.values || []).filter(
+    (row) => row[1] === "Keluar" || row[1] === "Masuk",
+  );
+}
+
 async function getCategories() {
   const name = getCurrentSheetName();
   await ensureSheet(name);
@@ -205,8 +223,10 @@ async function getBudget() {
 }
 
 module.exports = {
+  getCurrentSheetName,
   addExpense,
   getExpenses,
+  getMonthTransactions,
   getCategories,
   undoLastExpense,
   setBudget,
