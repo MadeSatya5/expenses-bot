@@ -16,6 +16,11 @@ app.get("/weekly", async (req, res) => {
   await fn(req, res);
 });
 
+app.get("/monthly", async (req, res) => {
+  const fn = require("./api/monthly");
+  await fn(req, res);
+});
+
 app.post("/webhook", async (req, res) => {
   try {
     const update = req.body;

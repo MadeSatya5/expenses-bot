@@ -19,6 +19,10 @@
     {
       "source": "/weekly",
       "destination": "/api/weekly"
+    },
+    {
+      "source": "/monthly",
+      "destination": "/api/monthly"
     }
   ],
   "crons": [
@@ -29,6 +33,10 @@
     {
       "path": "/weekly",
       "schedule": "0 22 * * 0"
+    },
+    {
+      "path": "/monthly",
+      "schedule": "0 16 28-31 * *"
     }
   ],
   "functions": {

@@ -63,8 +63,47 @@ function parseDate(str) {
   return new Date(y, m - 1, d, h, min, s);
 }
 
+const MONTHS = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+function parseMonthArg(args) {
+  const [monthArg, yearArg] = args;
+  if (!monthArg) return null;
+
+  const input = monthArg.toLowerCase();
+  const month = MONTHS.find((m) => {
+    const name = m.toLowerCase();
+    return name === input || (input.length >= 3 && name.startsWith(input));
+  });
+  if (!month) return null;
+
+  if (yearArg !== undefined && !/^\d{4}$/.test(yearArg)) return null;
+
+  const year =
+    yearArg ||
+    new Date().toLocaleString("en-US", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+    });
+
+  return `${month} ${year}`;
+}
+
 module.exports = {
   parseExpense,
   parseDate,
   convertShorthand,
+  parseMonthArg,
 };
