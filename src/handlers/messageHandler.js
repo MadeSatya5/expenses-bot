@@ -3,8 +3,10 @@ const { validateExpense } = require("../utils/validator");
 const { addExpense, updateTotalBudget } = require("../services/sheetsService");
 const { MESSAGES } = require("../constants/messages");
 const { route } = require("../commands/index");
+const { isAuthorized } = require("../utils/auth");
 
 async function handleMessage(msg) {
+  if (!isAuthorized(msg)) return { text: null };
   if (!msg.text) return { text: null };
 
   const cmdResult = await route(msg);

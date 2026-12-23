@@ -117,6 +117,7 @@ Use this to stop receiving updates or reset your bot setup.
    | `GOOGLE_CLIENT_EMAIL` | Service account client email |
    | `GOOGLE_PRIVATE_KEY_B64` | Base64-encoded service account JSON |
    | `ADMIN_CHAT_ID` | Your Telegram chat ID (for reminders) |
+   | `ALLOWED_USER_IDS` | Comma-separated Telegram user IDs allowed to use the bot (defaults to `ADMIN_CHAT_ID`) |
 
 4. Deploy. Vercel automatically detects the serverless functions in `api/`.
 
@@ -218,6 +219,7 @@ The bot records it as **Masuk** type instead of **Keluar**.
 | `GOOGLE_PRIVATE_KEY_B64` | Yes | Production | Base64-encoded service account JSON |
 | `GOOGLE_PRIVATE_KEY` | No | Production | Raw private key (alternative to B64) |
 | `ADMIN_CHAT_ID` | No | Production | Chat ID for cron reminder notifications |
+| `ALLOWED_USER_IDS` | No | Production | Comma-separated user IDs allowed to use the bot. Falls back to `ADMIN_CHAT_ID`; if both are empty, all messages are ignored |
 
 ### NPM Scripts
 
